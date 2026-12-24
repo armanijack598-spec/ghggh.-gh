@@ -41,8 +41,13 @@ jobs:
             esac
           done < "$RUNNER_TEMP/archive-files.txt"
           unzip -q "$archive" -d "$RUNNER_TEMP/killer-restore"
-          cp -a "$RUNNER_TEMP/killer-restore/." .
-          echo "Extracted $(wc -l < "$RUNNER_TEMP/archive-files.txt") archive entries."
+          # Keep workflow definitions under repository control. The default
+          # GITHUB_TOKEN cannot push changes to .github/workflows.
+          rsync -a \
+            --exclude='/.github/workflows/***' \
+            --exclude='**/.github/workflows/***' \
+            "$RUNNER_TEMP/killer-restore/" ./
+          echo "Extracted project files; skipped workflow definitions in the ZIP."
 
       - name: Commit restored project files
         shell: bash
