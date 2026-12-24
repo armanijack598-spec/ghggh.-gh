@@ -1,0 +1,106 @@
+import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
+import { createLab, KILLERS, stepLab, type KillerId, type LabState } from "./lab/engine";
+
+export default function KillerLab() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const stateRef = useRef<LabState>(createLab("warden"));
+  const keys = useRef<Record<string, boolean>>({});
+  const aim = useRef({ x: 480, y: 120 });
+  const attackRef = useRef(false);
+  const lungeRef = useRef(false);
+  const [killer, setKiller] = useState<KillerId>("warden");
+  const [hud, setHud] = useState({ time: 0, hits: 0, attacks: 0, power: "", events: [] as string[], paused: false, stacks: 0, secondary: "" });
+
+  const reset = useCallback((id: KillerId) => {
+    stateRef.current = createLab(id);
+    setKiller(id);
+  }, []);
+
+  useEffect(() => {
+    let frame = 0, last = 0, hudTimer = 0;
+    const canvas = canvasRef.current!;
+    const ctx = canvas.getContext("2d")!;
+    const draw = () => {
+      const s = stateRef.current;
+      ctx.clearRect(0, 0, 960, 640);
+      ctx.fillStyle = "#11151a"; ctx.fillRect(0, 0, 960, 640);
+      ctx.strokeStyle = "#242b31"; ctx.lineWidth = 1;
+      for(let x=20;x<960;x+=40){ctx.beginPath();ctx.moveTo(x,20);ctx.lineTo(x,620);ctx.stroke();}
+      for(let y=20;y<640;y+=40){ctx.beginPath();ctx.moveTo(20,y);ctx.lineTo(940,y);ctx.stroke();}
+      ctx.fillStyle="#33383d";
+      const walls=[{x:260,y:115,w:34,h:170},{x:260,y:355,w:34,h:170},{x:610,y:115,w:34,h:170},{x:610,y:355,w:34,h:170},{x:390,y:280,w:180,h:28},{x:390,y:332,w:180,h:28}];
+      walls.forEach(w=>{ctx.fillRect(w.x,w.y,w.w,w.h);ctx.strokeStyle="#59616a";ctx.strokeRect(w.x,w.y,w.w,w.h);});
+      s.pickups.forEach(p=>{if(!p.taken){ctx.fillStyle="#8ed6a4";ctx.beginPath();ctx.moveTo(p.x,p.y-9);ctx.lineTo(p.x+8,p.y);ctx.lineTo(p.x,p.y+9);ctx.lineTo(p.x-8,p.y);ctx.closePath();ctx.fill();}});
+      s.hazards.forEach(h=>{ctx.strokeStyle="rgba(211,55,64,.75)";ctx.lineWidth=3;ctx.beginPath();ctx.arc(h.x,h.y,70,0,Math.PI*2);ctx.stroke();ctx.fillStyle="rgba(211,55,64,.10)";ctx.fill();});
+      s.dummies.forEach(d=>{
+        if(d.marked||d.reveal>0){ctx.strokeStyle="#b18aff";ctx.lineWidth=2;ctx.beginPath();ctx.arc(d.x,d.y,21,0,Math.PI*2);ctx.stroke();}
+        ctx.fillStyle=d.status==="downed"?"#6d3036":d.status==="injured"?"#d58c58":"#d8d2c6";
+        ctx.beginPath();ctx.arc(d.x,d.y,12,0,Math.PI*2);ctx.fill();
+        if(d.hitFlash>0){ctx.strokeStyle="#fff";ctx.lineWidth=3;ctx.beginPath();ctx.arc(d.x,d.y,17,0,Math.PI*2);ctx.stroke();}
+        ctx.fillStyle="#9da5ac";ctx.font="11px monospace";ctx.textAlign="center";ctx.fillText("DUMMY "+(d.id+1),d.x,d.y+29);
+        ctx.fillStyle="#e1ded7";ctx.fillText(d.status.toUpperCase(),d.x,d.y+42);
+      });
+      if(s.vanish>0){ctx.strokeStyle="rgba(165,140,255,.65)";ctx.lineWidth=2;ctx.beginPath();ctx.arc(s.x,s.y,34,0,Math.PI*2);ctx.stroke();}
+      ctx.save();ctx.translate(s.x,s.y);ctx.rotate(s.facing);
+      ctx.fillStyle=s.vanish>0?"#9d87dc":"#b92d3d";ctx.beginPath();ctx.arc(0,0,17,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="#f0d7c9";ctx.beginPath();ctx.moveTo(22,0);ctx.lineTo(5,-6);ctx.lineTo(5,6);ctx.closePath();ctx.fill();ctx.restore();
+      ctx.fillStyle="#e6dfd3";ctx.font="bold 12px monospace";ctx.textAlign="left";ctx.fillText("KILLER",s.x-24,s.y-25);
+      ctx.strokeStyle="rgba(190,50,65,.45)";ctx.beginPath();ctx.arc(s.x,s.y,180,0,Math.PI*2);ctx.stroke();
+    };
+    const loop=(t:number)=>{
+      const dt=last?Math.min((t-last)/1000,.04):0;last=t;
+      const s=stateRef.current;
+      stepLab(s,dt,{...keys.current,aimX:aim.current.x,aimY:aim.current.y,attack:attackRef.current,lunge:lungeRef.current});
+      attackRef.current=false;lungeRef.current=false;
+      draw();hudTimer+=dt;
+      if(hudTimer>.12){
+        hudTimer=0;
+        const power=KILLERS.find(k=>k.id===s.killer)!;
+        let stacks=0,secondary="";
+        if(s.killer==="warden")stacks=s.wardenStacks,secondary="Judgment stacks";
+        if(s.killer==="chorus")stacks=s.chorusCharges,secondary="Stinger charges";
+        if(s.killer==="ravager")stacks=s.rageStacks,secondary="Rage stacks";
+        if(s.killer==="harvester")stacks=s.fragments,secondary="Fragmites";
+        if(s.killer==="shadow")stacks=s.shadowCharge,secondary=s.vanish>0?"VANISH "+s.vanish.toFixed(1)+"s":"Vanish charge";
+        if(s.killer==="hollow")stacks=s.dummies.filter(d=>d.marked).length,secondary="Marked targets";
+        setHud({time:s.time,hits:s.hits,attacks:s.attacks,power:power.power,events:[...s.events],paused:s.paused,stacks,secondary});
+      }
+      frame=requestAnimationFrame(loop);
+    };
+    frame=requestAnimationFrame(loop);
+    return ()=>cancelAnimationFrame(frame);
+  }, []);
+
+  useEffect(()=>{
+    const down=(e:KeyboardEvent)=>{const k=e.key.toLowerCase();if(["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"," "].includes(k))e.preventDefault();keys.current[k]=true;if(k===" ")lungeRef.current=true;};
+    const up=(e:KeyboardEvent)=>{keys.current[e.key.toLowerCase()]=false;};
+    window.addEventListener("keydown",down);window.addEventListener("keyup",up);
+    return ()=>{window.removeEventListener("keydown",down);window.removeEventListener("keyup",up);};
+  },[]);
+
+  const point=(e:PointerEvent<HTMLCanvasElement>)=>{
+    const r=e.currentTarget.getBoundingClientRect();
+    aim.current={x:(e.clientX-r.left)*960/r.width,y:(e.clientY-r.top)*640/r.height};
+  };
+  const current=KILLERS.find(k=>k.id===killer)!;
+  const press=(name:string,on:boolean)=>{keys.current[name]=on;};
+  return <main className="app-shell">
+    <header className="topbar"><div className="brand"><span className="brand-mark">NF</span><div><strong>NIGHTFALL</strong><small>KILLER TESTING GROUND</small></div></div><div className="isolation"><i/> ISOLATED SANDBOX <span>v1.0</span></div></header>
+    <section className="intro"><div><p className="eyebrow">ARCHETYPE LAB / LIVE SIMULATION</p><h1>THE KILLER <em>LAB</em></h1><p className="sub">A separate 2D arena for exercising killer movement, attacks, and power timing.</p></div><div className="session"><span>SESSION TIME</span><b>{hud.time.toFixed(1)}s</b></div></section>
+    <section className="killer-picker">{KILLERS.map(k=><button key={k.id} className={killer===k.id?"killer-card selected":"killer-card"} onClick={()=>reset(k.id)}><span>{k.name}</span><small>{k.epithet}</small></button>)}</section>
+    <section className="workspace">
+      <div className="arena-wrap"><div className="arena-head"><span><b>TEST ARENA 01</b> / FIXED LAYOUT</span><span>WASD MOVE · AIM WITH POINTER</span></div>
+        <canvas ref={canvasRef} width={960} height={640} onPointerMove={point} onPointerDown={e=>{point(e);attackRef.current=true;}} />
+        <div className="arena-foot"><span><i className="dot killer"/> KILLER</span><span><i className="dot survivor"/> SURVIVOR DUMMIES</span><span><i className="dot mark"/> MARK / POWER EFFECT</span></div>
+      </div>
+      <aside className="side-panel">
+        <div className="panel-label">SELECTED ARCHETYPE</div><h2>{current.name}</h2><div className="power-name">{current.power}</div><p>{current.description}</p>
+        <div className="stat-grid"><div><small>BASE SPEED</small><b>{current.speed}</b></div><div><small>TERROR RADIUS</small><b>{current.terror}px</b></div><div><small>CONFIRMED HITS</small><b>{hud.hits}</b></div><div><small>ATTACKS</small><b>{hud.attacks}</b></div></div>
+        <div className="power-meter"><div><span>{hud.secondary || "POWER STATUS"}</span><b>{hud.stacks}</b></div><div className="meter"><i style={{width:Math.min(100,hud.stacks/(killer==="warden"?3:killer==="chorus"?2:killer==="ravager"?4:killer==="harvester"?4:1)*100)+"%"}}/></div></div>
+        <div className="actions"><button className="primary-action" onPointerDown={()=>attackRef.current=true}>BASIC ATTACK</button><button className="secondary-action" onPointerDown={()=>lungeRef.current=true}>LUNGE / POWER</button><button className="reset-action" onClick={()=>reset(killer)}>RESET SESSION</button><button className="reset-action" onClick={()=>{stateRef.current.paused=!stateRef.current.paused;}}>PAUSE / RESUME</button></div>
+        <div className="event-log"><div className="panel-label">COMBAT LOG</div>{hud.events.map((e,i)=><div key={i} className={i===0?"event latest":"event"}>{e}</div>)}</div>
+      </aside>
+    </section>
+    <footer className="controls"><div className="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>MOVE</span></div><div><kbd>SPACE</kbd><span>LUNGE</span></div><div><kbd>CLICK</kbd><span>BASIC ATTACK</span></div><div className="mobile-pad"><button onPointerDown={()=>press("w",true)} onPointerUp={()=>press("w",false)} onPointerLeave={()=>press("w",false)}>↑</button><button onPointerDown={()=>press("a",true)} onPointerUp={()=>press("a",false)} onPointerLeave={()=>press("a",false)}>←</button><button onPointerDown={()=>press("s",true)} onPointerUp={()=>press("s",false)} onPointerLeave={()=>press("s",false)}>↓</button><button onPointerDown={()=>press("d",true)} onPointerUp={()=>press("d",false)} onPointerLeave={()=>press("d",false)}>→</button></div><span className="disclaimer">EXPERIMENTAL BALANCE TOOL · NOT CONNECTED TO MAIN NIGHTFALL</span></footer>
+  </main>;
+}
