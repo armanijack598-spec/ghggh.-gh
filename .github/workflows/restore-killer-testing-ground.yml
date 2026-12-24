@@ -1,0 +1,59 @@
+name: Restore Killer Testing Ground
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_restore:
+        description: "Extract nightfall-killer-testing-ground-restore.zip into the repository"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  restore:
+    if: inputs.confirm_restore == true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out testing ground
+        uses: actions/checkout@v4
+
+      - name: Validate and extract restoration ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="nightfall-killer-testing-ground-restore.zip"
+          test -f "$archive" || { echo "::error::Missing $archive at repository root"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/killer-restore"
+          unzip -Z1 "$archive" > "$RUNNER_TEMP/archive-files.txt"
+          if [ ! -s "$RUNNER_TEMP/archive-files.txt" ]; then
+            echo "::error::The ZIP is empty"
+            exit 1
+          fi
+          while IFS= read -r entry; do
+            case "$entry" in
+              /*|../*|*/../*|*/..)
+                echo "::error::Unsafe path in ZIP: $entry"
+                exit 1
+                ;;
+            esac
+          done < "$RUNNER_TEMP/archive-files.txt"
+          unzip -q "$archive" -d "$RUNNER_TEMP/killer-restore"
+          cp -a "$RUNNER_TEMP/killer-restore/." .
+          echo "Extracted $(wc -l < "$RUNNER_TEMP/archive-files.txt") archive entries."
+
+      - name: Commit restored project files
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to commit; the archive may already be extracted."
+            exit 0
+          fi
+          git commit -m "Restore standalone killer testing ground from ZIP"
+          git push
