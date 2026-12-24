@@ -76,9 +76,9 @@ function moveDummy(s:LabState,d:Dummy,dt:number) {
 function doAttack(s:LabState,inp:InputState,lunge:boolean) {
   if(s.attackCd>0) return;
   const info=KILLERS.find(k=>k.id===s.killer)!;
-  const chargedWarden=s.killer==="warden" && s.wardenStacks>=3 && s.lungeCd<=0;
+  const chargedWarden=s.killer==="warden" && s.wardenStacks>=3 && lunge && s.lungeCd<=0;
   const chargedChorus=s.killer==="chorus" && s.chorusCharges>0 && lunge;
-  const chargedShadow=s.killer==="shadow" && s.shadowEmpowered && s.lungeCd<=0;
+  const chargedShadow=s.killer==="shadow" && s.shadowEmpowered && lunge && s.lungeCd<=0;
   const empowered=chargedWarden||chargedChorus||chargedShadow;
   const actualLunge=(lunge && s.lungeCd<=0)||chargedWarden||chargedChorus||chargedShadow;
   let range=actualLunge?118:74;
