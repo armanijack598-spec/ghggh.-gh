@@ -38,7 +38,7 @@ const spawnPoints = [{x:180,y:170},{x:730,y:165},{x:180,y:475},{x:730,y:470}];
 
 export function createLab(killer: KillerId): LabState {
   return {
-    killer, time: 0, x: 480, y: 320, facing: 0, attackCd: 0, lungeCd: 0,
+    killer, time: 0, x: 480, y: 400, facing: -Math.PI / 2, attackCd: 0, lungeCd: 0,
     chaseQuiet: 0, chaseTime: 0, wardenStacks: 0, chorusCharges: 0, chorusTimer: 0,
     rageStacks: 0, rageTimer: 0, fragments: 0, frenzy: 0, shadowCharge: 0,
     shadowTimer: 0, vanish: 0, shadowEmpowered: false, hazards: [],
