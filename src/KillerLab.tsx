@@ -50,7 +50,14 @@ export default function KillerLab() {
     const loop=(t:number)=>{
       const dt=last?Math.min((t-last)/1000,.04):0;last=t;
       const s=stateRef.current;
-      stepLab(s,dt,{...keys.current,aimX:aim.current.x,aimY:aim.current.y,attack:attackRef.current,lunge:lungeRef.current});
+      stepLab(s,dt,{
+        up:!!(keys.current.w||keys.current.arrowup),
+        down:!!(keys.current.s||keys.current.arrowdown),
+        left:!!(keys.current.a||keys.current.arrowleft),
+        right:!!(keys.current.d||keys.current.arrowright),
+        aimX:aim.current.x,aimY:aim.current.y,
+        attack:attackRef.current,lunge:lungeRef.current
+      });
       attackRef.current=false;lungeRef.current=false;
       draw();hudTimer+=dt;
       if(hudTimer>.12){
@@ -82,6 +89,7 @@ export default function KillerLab() {
     const r=e.currentTarget.getBoundingClientRect();
     aim.current={x:(e.clientX-r.left)*960/r.width,y:(e.clientY-r.top)*640/r.height};
   };
+  const pointFromTouchAim=()=>{aim.current={x:stateRef.current.x+Math.cos(stateRef.current.facing)*150,y:stateRef.current.y+Math.sin(stateRef.current.facing)*150};};
   const current=KILLERS.find(k=>k.id===killer)!;
   const press=(name:string,on:boolean)=>{keys.current[name]=on;};
   return <main className="app-shell">
@@ -101,6 +109,13 @@ export default function KillerLab() {
         <div className="event-log"><div className="panel-label">COMBAT LOG</div>{hud.events.map((e,i)=><div key={i} className={i===0?"event latest":"event"}>{e}</div>)}</div>
       </aside>
     </section>
-    <footer className="controls"><div className="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>MOVE</span></div><div><kbd>SPACE</kbd><span>LUNGE</span></div><div><kbd>CLICK</kbd><span>BASIC ATTACK</span></div><div className="mobile-pad"><button onPointerDown={()=>press("w",true)} onPointerUp={()=>press("w",false)} onPointerLeave={()=>press("w",false)}>↑</button><button onPointerDown={()=>press("a",true)} onPointerUp={()=>press("a",false)} onPointerLeave={()=>press("a",false)}>←</button><button onPointerDown={()=>press("s",true)} onPointerUp={()=>press("s",false)} onPointerLeave={()=>press("s",false)}>↓</button><button onPointerDown={()=>press("d",true)} onPointerUp={()=>press("d",false)} onPointerLeave={()=>press("d",false)}>→</button></div><span className="disclaimer">EXPERIMENTAL BALANCE TOOL · NOT CONNECTED TO MAIN NIGHTFALL</span></footer>
+    <footer className="controls"><div className="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>MOVE</span></div><div><kbd>SPACE</kbd><span>LUNGE</span></div><div><kbd>CLICK</kbd><span>BASIC ATTACK</span></div><div className="mobile-pad">
+      <button aria-label="Move up" onPointerDown={()=>press("w",true)} onPointerUp={()=>press("w",false)} onPointerCancel={()=>press("w",false)} onPointerLeave={()=>press("w",false)}>↑</button>
+      <button aria-label="Move left" onPointerDown={()=>press("a",true)} onPointerUp={()=>press("a",false)} onPointerCancel={()=>press("a",false)} onPointerLeave={()=>press("a",false)}>←</button>
+      <button aria-label="Move down" onPointerDown={()=>press("s",true)} onPointerUp={()=>press("s",false)} onPointerCancel={()=>press("s",false)} onPointerLeave={()=>press("s",false)}>↓</button>
+      <button aria-label="Move right" onPointerDown={()=>press("d",true)} onPointerUp={()=>press("d",false)} onPointerCancel={()=>press("d",false)} onPointerLeave={()=>press("d",false)}>→</button>
+      <button className="mobile-attack" onPointerDown={()=>{pointFromTouchAim();attackRef.current=true;}}>HIT</button>
+      <button className="mobile-lunge" onPointerDown={()=>{pointFromTouchAim();lungeRef.current=true;}}>POWER</button>
+    </div><span className="disclaimer">EXPERIMENTAL BALANCE TOOL · NOT CONNECTED TO MAIN NIGHTFALL</span></footer>
   </main>;
 }
