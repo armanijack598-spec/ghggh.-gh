@@ -17,13 +17,15 @@ export default function KillerLab() {
   const attackRef = useRef(false);
   const lungeRef = useRef(false);
   const [killer, setKiller] = useState<KillerId>("warden");
+  const [dummyBehavior, setDummyBehavior] = useState<"evade" | "stationary">("evade");
   const [showConsoleShowcase, setShowConsoleShowcase] = useState(false);
   const [hud, setHud] = useState({ time: 0, hits: 0, attacks: 0, power: "", events: [] as string[], paused: false, stacks: 0, secondary: "" });
 
   const reset = useCallback((id: KillerId) => {
     stateRef.current = createLab(id);
+    stateRef.current.dummyBehavior = dummyBehavior;
     setKiller(id);
-  }, []);
+  }, [dummyBehavior]);
 
   useEffect(() => {
     let frame = 0, last = 0, hudTimer = 0;
@@ -129,6 +131,11 @@ export default function KillerLab() {
   };
   const pointFromTouchAim=()=>{aim.current={x:stateRef.current.x+Math.cos(stateRef.current.facing)*150,y:stateRef.current.y+Math.sin(stateRef.current.facing)*150};};
   const current=KILLERS.find(k=>k.id===killer)!;
+  const toggleDummyBehavior=()=>{
+    const next=dummyBehavior==="evade"?"stationary":"evade";
+    stateRef.current.dummyBehavior=next;
+    setDummyBehavior(next);
+  };
   const press=(name:string,on:boolean)=>{keys.current[name]=on;};
   if (showConsoleShowcase) return <ConsoleShowcase onExit={() => setShowConsoleShowcase(false)} />;
   return <main className="app-shell">
@@ -149,7 +156,7 @@ export default function KillerLab() {
         <div className="panel-label">SELECTED ARCHETYPE</div><h2>{current.name}</h2><div className="power-name">{current.power}</div><p>{current.description}</p>
         <div className="stat-grid"><div><small>BASE SPEED</small><b>{current.speed}</b></div><div><small>TERROR RADIUS</small><b>{current.terror}px</b></div><div><small>CONFIRMED HITS</small><b>{hud.hits}</b></div><div><small>ATTACKS</small><b>{hud.attacks}</b></div></div>
         <div className="power-meter"><div><span>{hud.secondary || "POWER STATUS"}</span><b>{hud.stacks}</b></div><div className="meter"><i style={{width:Math.min(100,hud.stacks/(killer==="warden"?3:killer==="chorus"?2:killer==="ravager"?4:killer==="harvester"?4:1)*100)+"%"}}/></div></div>
-        <div className="actions"><button className="primary-action" onPointerDown={()=>attackRef.current=true}>BASIC ATTACK</button><button className="secondary-action" onPointerDown={()=>lungeRef.current=true}>LUNGE / POWER</button><button className="reset-action" onClick={()=>reset(killer)}>RESET SESSION</button><button className="reset-action" onClick={()=>{stateRef.current.paused=!stateRef.current.paused;}}>PAUSE / RESUME</button></div>
+        <div className="actions"><button className="primary-action" onPointerDown={()=>attackRef.current=true}>BASIC ATTACK</button><button className="secondary-action" onPointerDown={()=>lungeRef.current=true}>LUNGE / POWER</button><button className="reset-action" onClick={toggleDummyBehavior}>DUMMY AI: {dummyBehavior==="evade"?"EVADING":"STATIONARY"}</button><button className="reset-action" onClick={()=>reset(killer)}>RESET SESSION</button><button className="reset-action" onClick={()=>{stateRef.current.paused=!stateRef.current.paused;}}>PAUSE / RESUME</button></div>
         <div className="event-log"><div className="panel-label">COMBAT LOG</div>{hud.events.map((e,i)=><div key={i} className={i===0?"event latest":"event"}>{e}</div>)}</div>
       </aside>
     </section>
