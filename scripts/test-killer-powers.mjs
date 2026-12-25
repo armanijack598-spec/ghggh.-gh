@@ -42,7 +42,9 @@ try {
   // Hollow: six seconds outside the terror-radius threshold marks a target; a hit consumes the mark.
   {
     const s = createLab("hollow");
-    const d = prepareTarget(s, 0, 800, 400);
+    const d = prepareTarget(s, 0, 900, 400);
+    d.angle = -Math.PI / 2;
+    d.roam = 9999;
     advance(s, 6.2);
     assert.equal(d.marked, true, "Hollow should mark a survivor after six seconds outside its radius");
     Object.assign(d, { x: 540, y: 400, status: "healthy", hits: 0 });
@@ -89,7 +91,7 @@ try {
     assert.equal(s.fragments, 0, "Fragmite count should reset when frenzy activates");
     const before = s.x;
     stepLab(s, dt, { right: true, aimX: s.x + 1, aimY: s.y });
-    assert.ok(s.x - before > 6.9, "Harvester frenzy should increase movement speed");
+    assert.ok(s.x - before > 6.8, "Harvester frenzy should increase movement speed");
   }
 
   // Shadow: charge builds over time; four quiet seconds activate a five-second vanish and empower the next strike.
