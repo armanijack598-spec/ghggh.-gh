@@ -2,12 +2,12 @@ export type KillerId = "warden" | "hollow" | "chorus" | "ravager" | "harvester" 
 export type SurvivorStatus = "healthy" | "injured" | "downed";
 
 export const KILLERS: { id: KillerId; name: string; epithet: string; speed: number; terror: number; power: string; description: string }[] = [
-  { id: "warden", name: "THE WARDEN", epithet: "Judgment Charge", speed: 145, terror: 340, power: "JUDGMENT CHARGE", description: "Land hits to build up to three stacks. The next attack at full charge gains extended lunge range and leaves a hazard." },
+  { id: "warden", name: "THE WARDEN", epithet: "Judgment Charge", speed: 145, terror: 340, power: "JUDGMENT CHARGE", description: "Land hits to build up to three stacks. Your next lunge at full charge gains extended range and leaves a hazard." },
   { id: "hollow", name: "THE HOLLOW", epithet: "Stalk Mark", speed: 141, terror: 250, power: "STALK MARK", description: "Survivors who remain outside your terror radius become marked after six seconds. Marked targets are highlighted and hindered when hit." },
   { id: "chorus", name: "THE CHORUS", epithet: "Stinger Dash", speed: 156, terror: 310, power: "STINGER DASH", description: "Automatically gains a charge every fourteen seconds, up to two. A charged lunge travels farther and recovers faster." },
   { id: "ravager", name: "THE RAVAGER", epithet: "Rage Frenzy", speed: 153, terror: 280, power: "RAGE FRENZY", description: "Landed hits build up to four Rage stacks, increasing movement speed and reducing attack recovery. Stacks fade after five seconds without a hit." },
   { id: "harvester", name: "THE HARVESTER", epithet: "Fragmite Shatter", speed: 146, terror: 300, power: "FRAGMITE SHATTER", description: "Collect four scattered fragmites to trigger a twelve-second frenzy with increased speed, faster attacks, and survivor reveals." },
-  { id: "shadow", name: "THE SHADOW", epithet: "Vanish", speed: 138, terror: 200, power: "VANISH", description: "Build a charge over time. When no survivor is nearby for four seconds, vanish for five seconds; your next attack gains extended lunge range." }
+  { id: "shadow", name: "THE SHADOW", epithet: "Vanish", speed: 138, terror: 200, power: "VANISH", description: "Build a charge over time. When no survivor is nearby for four seconds, vanish for five seconds; your next lunge gains extended range." }
 ];
 
 export interface Dummy {
@@ -116,6 +116,7 @@ function doAttack(s:LabState,inp:InputState,lunge:boolean) {
 export function stepLab(s:LabState,dt:number,input:InputState) {
   if(s.paused)return;
   dt=clamp(dt,0,.04); s.time+=dt;
+  const killerInfo=KILLERS.find(k=>k.id===s.killer)!;
   s.attackCd=Math.max(0,s.attackCd-dt); s.lungeCd=Math.max(0,s.lungeCd-dt);
   s.vanish=Math.max(0,s.vanish-dt); s.frenzy=Math.max(0,s.frenzy-dt);
   s.hazards=s.hazards.filter(h=>{h.life-=dt;return h.life>0;});
@@ -123,7 +124,7 @@ export function stepLab(s:LabState,dt:number,input:InputState) {
     moveDummy(s,d,dt);
     d.hitFlash=Math.max(0,d.hitFlash-dt); d.hindered=Math.max(0,d.hindered-dt); d.reveal=Math.max(0,d.reveal-dt);
     if(s.killer==="hollow" && d.status!=="downed"){
-      if(dist(s,d)>220){d.stalk+=dt;if(d.stalk>=6&&!d.marked){d.marked=true;d.reveal=999;log(s,"STALK MARK ACQUIRED — DUMMY "+(d.id+1));}}
+      if(dist(s,d)>killerInfo.terror){d.stalk+=dt;if(d.stalk>=6&&!d.marked){d.marked=true;d.reveal=999;log(s,"STALK MARK ACQUIRED — DUMMY "+(d.id+1));}}
       else {d.stalk=Math.max(0,d.stalk-dt*2);if(d.stalk<3)d.marked=false;}
     }
     if(s.killer==="harvester" && s.frenzy>0)d.reveal= Math.max(d.reveal,dt*2);
