@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { createLab, KILLERS, stepLab, type KillerId, type LabState } from "./lab/engine";
+import ConsoleShowcase from "./ConsoleShowcase";
 
 export default function KillerLab() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -16,6 +17,7 @@ export default function KillerLab() {
   const attackRef = useRef(false);
   const lungeRef = useRef(false);
   const [killer, setKiller] = useState<KillerId>("warden");
+  const [showConsoleShowcase, setShowConsoleShowcase] = useState(false);
   const [hud, setHud] = useState({ time: 0, hits: 0, attacks: 0, power: "", events: [] as string[], paused: false, stacks: 0, secondary: "" });
 
   const reset = useCallback((id: KillerId) => {
@@ -128,8 +130,9 @@ export default function KillerLab() {
   const pointFromTouchAim=()=>{aim.current={x:stateRef.current.x+Math.cos(stateRef.current.facing)*150,y:stateRef.current.y+Math.sin(stateRef.current.facing)*150};};
   const current=KILLERS.find(k=>k.id===killer)!;
   const press=(name:string,on:boolean)=>{keys.current[name]=on;};
+  if (showConsoleShowcase) return <ConsoleShowcase onExit={() => setShowConsoleShowcase(false)} />;
   return <main className="app-shell">
-    <header className="topbar"><div className="brand"><span className="brand-mark">NF</span><div><strong>NIGHTFALL</strong><small>KILLER TESTING GROUND</small></div></div><div className="isolation"><i/> ISOLATED SANDBOX <span>v1.0</span></div></header>
+    <header className="topbar"><div className="brand"><span className="brand-mark">NF</span><div><strong>NIGHTFALL</strong><small>KILLER TESTING GROUND</small></div></div><div className="isolation"><i/> ISOLATED SANDBOX <span>v1.0</span><button className="console-open" onClick={() => setShowConsoleShowcase(true)}>COMMAND SHOWCASE ↗</button></div></header>
     <section className="intro"><div><p className="eyebrow">ARCHETYPE LAB / LIVE SIMULATION</p><h1>THE KILLER <em>LAB</em></h1><p className="sub">A separate 2D arena for exercising killer movement, attacks, and power timing.</p></div><div className="session"><span>SESSION TIME</span><b>{hud.time.toFixed(1)}s</b></div></section>
     <section className="killer-picker">{KILLERS.map(k=><button key={k.id} className={killer===k.id?"killer-card selected":"killer-card"} onClick={()=>reset(k.id)}><span>{k.name}</span><small>{k.epithet}</small></button>)}</section>
     <section className="workspace">
