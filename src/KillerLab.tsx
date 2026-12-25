@@ -11,6 +11,7 @@ export default function KillerLab() {
   const stickOrigin = useRef({ x: 0, y: 0 });
   const stickPointer = useRef<number | null>(null);
   const stickBaseRef = useRef<HTMLDivElement>(null);
+  const viewport = useRef({ width: 960, height: 640, dpr: 1 });
   const aim = useRef({ x: 480, y: 120 });
   const attackRef = useRef(false);
   const lungeRef = useRef(false);
@@ -26,17 +27,34 @@ export default function KillerLab() {
     let frame = 0, last = 0, hudTimer = 0;
     const canvas = canvasRef.current!;
     const ctx = canvas.getContext("2d")!;
+    const resize = () => {
+      const rect = canvas.getBoundingClientRect();
+      const width = Math.max(1, Math.round(rect.width || 960));
+      const height = Math.max(1, Math.round(rect.height || 640));
+      const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "");
+      const dpr = Math.min(mobile ? 1.25 : 1.5, window.devicePixelRatio || 1);
+      viewport.current = { width, height, dpr };
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+    };
+    resize();
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(resize) : null;
+    observer?.observe(canvas);
+    window.addEventListener("resize", resize);
+    window.addEventListener("orientationchange", resize);
     const draw = () => {
       const s = stateRef.current;
       const cam = camera.current;
       const focusX = s.x, focusY = s.y;
-      const targetScale = Math.max(0.8, Math.min(1.55, 640 / 500));
+      const { width, height, dpr } = viewport.current;
+      const targetScale = Math.max(0.8, Math.min(1.55, height / 500));
       if (!cam.initialized) { cam.x = focusX; cam.y = focusY; cam.scale = targetScale; cam.initialized = true; }
       else { cam.x += (focusX - cam.x) * 0.16; cam.y += (focusY - cam.y) * 0.16; cam.scale += (targetScale - cam.scale) * 0.08; }
-      ctx.clearRect(0, 0, 960, 640);
-      ctx.fillStyle = "#11151a"; ctx.fillRect(0, 0, 960, 640);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = "#11151a"; ctx.fillRect(0, 0, width, height);
       ctx.save();
-      ctx.translate(480, 320);
+      ctx.translate(width / 2, height / 2);
       ctx.scale(cam.scale, cam.scale);
       ctx.translate(-cam.x, -cam.y);
       ctx.strokeStyle = "#242b31"; ctx.lineWidth = 1;
@@ -91,7 +109,7 @@ export default function KillerLab() {
       frame=requestAnimationFrame(loop);
     };
     frame=requestAnimationFrame(loop);
-    return ()=>cancelAnimationFrame(frame);
+    return ()=>{cancelAnimationFrame(frame);observer?.disconnect();window.removeEventListener("resize",resize);window.removeEventListener("orientationchange",resize);};
   }, []);
 
   useEffect(()=>{
@@ -103,9 +121,9 @@ export default function KillerLab() {
 
   const point=(e:PointerEvent<HTMLCanvasElement>)=>{
     const r=e.currentTarget.getBoundingClientRect();
-    const sx=(e.clientX-r.left)*960/r.width, sy=(e.clientY-r.top)*640/r.height;
+    const sx=e.clientX-r.left, sy=e.clientY-r.top;
     const cam=camera.current;
-    aim.current={x:cam.x+(sx-480)/cam.scale,y:cam.y+(sy-320)/cam.scale};
+    aim.current={x:cam.x+(sx-r.width/2)/cam.scale,y:cam.y+(sy-r.height/2)/cam.scale};
   };
   const pointFromTouchAim=()=>{aim.current={x:stateRef.current.x+Math.cos(stateRef.current.facing)*150,y:stateRef.current.y+Math.sin(stateRef.current.facing)*150};};
   const current=KILLERS.find(k=>k.id===killer)!;
@@ -116,7 +134,12 @@ export default function KillerLab() {
     <section className="killer-picker">{KILLERS.map(k=><button key={k.id} className={killer===k.id?"killer-card selected":"killer-card"} onClick={()=>reset(k.id)}><span>{k.name}</span><small>{k.epithet}</small></button>)}</section>
     <section className="workspace">
       <div className="arena-wrap"><div className="arena-head"><span><b>TEST ARENA 01</b> / FIXED LAYOUT</span><span>WASD / JOYSTICK MOVE · CAMERA FOLLOW</span></div>
-        <canvas ref={canvasRef} width={960} height={640} onPointerMove={point} onPointerDown={e=>{point(e);attackRef.current=true;}} />
+        <canvas ref={canvasRef} onPointerMove={point} onPointerDown={e=>{point(e);attackRef.current=true;}} />
+        <div className="nightfall-touch-layer">
+          <div className="nightfall-joy-zone" onPointerDown={e=>{e.preventDefault();if(stickPointer.current!==null)return;stickPointer.current=e.pointerId;stickOrigin.current={x:e.clientX,y:e.clientY};e.currentTarget.setPointerCapture(e.pointerId);}} onPointerMove={e=>{if(stickPointer.current!==e.pointerId)return;e.preventDefault();const base=stickBaseRef.current;if(!base)return;let dx=e.clientX-stickOrigin.current.x,dy=e.clientY-stickOrigin.current.y;const max=56*0.72,len=Math.hypot(dx,dy);if(len>max){dx=dx/len*max;dy=dy/len*max;}const nx=dx/max,ny=dy/max;setStick({x:dx,y:dy});const mag=Math.hypot(nx,ny);joystick.current=mag<0.16?{x:0,y:0}:{x:nx,y:ny};}} onPointerUp={e=>{if(stickPointer.current!==e.pointerId)return;stickPointer.current=null;setStick({x:0,y:0});joystick.current={x:0,y:0};}} onPointerCancel={e=>{if(stickPointer.current!==e.pointerId)return;stickPointer.current=null;setStick({x:0,y:0});joystick.current={x:0,y:0};}} onLostPointerCapture={()=>{stickPointer.current=null;setStick({x:0,y:0});joystick.current={x:0,y:0};}} />
+          <div ref={stickBaseRef} className="nightfall-joystick"><span className="nightfall-stick-knob" style={{transform:`translate(${stick.x}px, ${stick.y}px)`}} /></div>
+          <div className="nightfall-actions"><button className="nightfall-action nightfall-power" onPointerDown={e=>{e.preventDefault();pointFromTouchAim();lungeRef.current=true;}}>POWER</button><button className="nightfall-action nightfall-hit" onPointerDown={e=>{e.preventDefault();pointFromTouchAim();attackRef.current=true;}}>STRIKE</button></div>
+        </div>
         <div className="arena-foot"><span><i className="dot killer"/> KILLER</span><span><i className="dot survivor"/> SURVIVOR DUMMIES</span><span><i className="dot mark"/> MARK / POWER EFFECT</span></div>
       </div>
       <aside className="side-panel">
