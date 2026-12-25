@@ -37,6 +37,7 @@ try {
     assert.equal(d.status, "injured", "Charged Warden lunge should reach beyond a basic attack");
     assert.equal(s.wardenStacks, 0, "Charged Warden lunge must consume all stacks");
     assert.ok(s.hazards.length > 0, "Warden hit must leave a temporary hazard");
+    assert.ok(Math.abs(s.lungeCd - 3.2) < 1e-9, "Warden empowered lunge should use its 3.2-second cooldown");
   }
 
   // The sandbox can hold targets still so attack timing and power range can be isolated.
@@ -61,9 +62,11 @@ try {
   // Hollow: six seconds outside the terror-radius threshold marks a target; a hit consumes the mark.
   {
     const s = createLab("hollow");
-    const d = prepareTarget(s, 0, 900, 400);
-    d.angle = -Math.PI / 2;
-    d.roam = 9999;
+    s.dummyBehavior = "stationary";
+    const d = prepareTarget(s, 0, 720, 400);
+    advance(s, 6.2);
+    assert.equal(d.marked, false, "Hollow must not mark a survivor who remains inside its configured 250px terror radius");
+    d.x = 760;
     advance(s, 6.2);
     assert.equal(d.marked, true, "Hollow should mark a survivor after six seconds outside its radius");
     Object.assign(d, { x: 540, y: 400, status: "healthy", hits: 0 });
@@ -82,7 +85,7 @@ try {
     strike(s, d, true);
     assert.equal(d.status, "injured", "Charged Chorus dash should reach its extended target");
     assert.equal(s.chorusCharges, 0, "Chorus dash must consume one charge");
-    assert.ok(s.lungeCd <= 1.6, "Chorus should use its shortened dash recovery");
+    assert.ok(Math.abs(s.lungeCd - 1.6) < 1e-9, "Chorus should use its 1.6-second dash recovery");
     advance(s, 28.1);
     assert.ok(s.chorusCharges <= 2, "Chorus charges must never exceed two");
   }
@@ -125,6 +128,7 @@ try {
     strike(s, d, true);
     assert.equal(d.status, "injured", "Shadow empowered lunge should hit its extended target");
     assert.equal(s.shadowEmpowered, false, "Shadow empowered strike must be consumed");
+    assert.ok(Math.abs(s.lungeCd - 3.2) < 1e-9, "Shadow empowered lunge should use its 3.2-second cooldown");
   }
 
   console.log("Killer power regression tests passed: Warden, Hollow, Chorus, Ravager, Harvester, Shadow.");
