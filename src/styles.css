@@ -51,3 +51,6 @@
 
 .pause-menu-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pause-menu-actions button{min-height:40px}
 @media(max-width:420px){.pause-menu-actions{grid-template-columns:1fr}}
+
+/* Bring the sandbox shell accents in line with Nightfall's slate-and-amber UI. */
+.brand-mark{background:#f59e0b;color:#111827}.eyebrow,.panel-label{color:#fbbf24}.intro h1 em{color:#fbbf24}.session b{color:#fbbf24}.killer-card:hover{border-color:#fbbf24}.killer-card.selected{border-color:#fbbf24;background:linear-gradient(110deg,#292315,#151923);box-shadow:inset 3px 0 #fbbf24}.power-name{color:#fbbf24}.meter i{background:#fbbf24}.actions button{border-color:#475569;background:#172033}.actions .primary-action{background:#fbbf24;border-color:#fbbf24;color:#111827}.actions .secondary-action{background:#1e293b;border-color:#475569}.actions .reset-action{background:#0f172a;border-color:#334155;color:#cbd5e1}.session-state{border-color:#475569;color:#fde68a}.session-state.paused{border-color:#b45309;color:#fde68a;background:#422006}.arena-head b{color:#fbbf24}.dot.killer{background:#fbbf24}
