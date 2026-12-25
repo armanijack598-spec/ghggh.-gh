@@ -5,6 +5,12 @@ export default function KillerLab() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stateRef = useRef<LabState>(createLab("warden"));
   const keys = useRef<Record<string, boolean>>({});
+  const joystick = useRef({ x: 0, y: 0 });
+  const camera = useRef({ x: 480, y: 400, scale: 1, initialized: false });
+  const [stick, setStick] = useState({ x: 0, y: 0 });
+  const stickOrigin = useRef({ x: 0, y: 0 });
+  const stickPointer = useRef<number | null>(null);
+  const stickBaseRef = useRef<HTMLDivElement>(null);
   const aim = useRef({ x: 480, y: 120 });
   const attackRef = useRef(false);
   const lungeRef = useRef(false);
@@ -22,8 +28,17 @@ export default function KillerLab() {
     const ctx = canvas.getContext("2d")!;
     const draw = () => {
       const s = stateRef.current;
+      const cam = camera.current;
+      const focusX = s.x, focusY = s.y;
+      const targetScale = Math.max(0.8, Math.min(1.55, 640 / 500));
+      if (!cam.initialized) { cam.x = focusX; cam.y = focusY; cam.scale = targetScale; cam.initialized = true; }
+      else { cam.x += (focusX - cam.x) * 0.16; cam.y += (focusY - cam.y) * 0.16; cam.scale += (targetScale - cam.scale) * 0.08; }
       ctx.clearRect(0, 0, 960, 640);
       ctx.fillStyle = "#11151a"; ctx.fillRect(0, 0, 960, 640);
+      ctx.save();
+      ctx.translate(480, 320);
+      ctx.scale(cam.scale, cam.scale);
+      ctx.translate(-cam.x, -cam.y);
       ctx.strokeStyle = "#242b31"; ctx.lineWidth = 1;
       for(let x=20;x<960;x+=40){ctx.beginPath();ctx.moveTo(x,20);ctx.lineTo(x,620);ctx.stroke();}
       for(let y=20;y<640;y+=40){ctx.beginPath();ctx.moveTo(20,y);ctx.lineTo(940,y);ctx.stroke();}
@@ -46,15 +61,16 @@ export default function KillerLab() {
       ctx.fillStyle="#f0d7c9";ctx.beginPath();ctx.moveTo(22,0);ctx.lineTo(5,-6);ctx.lineTo(5,6);ctx.closePath();ctx.fill();ctx.restore();
       ctx.fillStyle="#e6dfd3";ctx.font="bold 12px monospace";ctx.textAlign="left";ctx.fillText("KILLER",s.x-24,s.y-25);
       ctx.strokeStyle="rgba(190,50,65,.45)";ctx.beginPath();ctx.arc(s.x,s.y,180,0,Math.PI*2);ctx.stroke();
+      ctx.restore();
     };
     const loop=(t:number)=>{
       const dt=last?Math.min((t-last)/1000,.04):0;last=t;
       const s=stateRef.current;
       stepLab(s,dt,{
-        up:!!(keys.current.w||keys.current.arrowup),
-        down:!!(keys.current.s||keys.current.arrowdown),
-        left:!!(keys.current.a||keys.current.arrowleft),
-        right:!!(keys.current.d||keys.current.arrowright),
+        up:!!(keys.current.w||keys.current.arrowup) || joystick.current.y < -0.16,
+        down:!!(keys.current.s||keys.current.arrowdown) || joystick.current.y > 0.16,
+        left:!!(keys.current.a||keys.current.arrowleft) || joystick.current.x < -0.16,
+        right:!!(keys.current.d||keys.current.arrowright) || joystick.current.x > 0.16,
         aimX:aim.current.x,aimY:aim.current.y,
         attack:attackRef.current,lunge:lungeRef.current
       });
@@ -87,7 +103,9 @@ export default function KillerLab() {
 
   const point=(e:PointerEvent<HTMLCanvasElement>)=>{
     const r=e.currentTarget.getBoundingClientRect();
-    aim.current={x:(e.clientX-r.left)*960/r.width,y:(e.clientY-r.top)*640/r.height};
+    const sx=(e.clientX-r.left)*960/r.width, sy=(e.clientY-r.top)*640/r.height;
+    const cam=camera.current;
+    aim.current={x:cam.x+(sx-480)/cam.scale,y:cam.y+(sy-320)/cam.scale};
   };
   const pointFromTouchAim=()=>{aim.current={x:stateRef.current.x+Math.cos(stateRef.current.facing)*150,y:stateRef.current.y+Math.sin(stateRef.current.facing)*150};};
   const current=KILLERS.find(k=>k.id===killer)!;
@@ -97,7 +115,7 @@ export default function KillerLab() {
     <section className="intro"><div><p className="eyebrow">ARCHETYPE LAB / LIVE SIMULATION</p><h1>THE KILLER <em>LAB</em></h1><p className="sub">A separate 2D arena for exercising killer movement, attacks, and power timing.</p></div><div className="session"><span>SESSION TIME</span><b>{hud.time.toFixed(1)}s</b></div></section>
     <section className="killer-picker">{KILLERS.map(k=><button key={k.id} className={killer===k.id?"killer-card selected":"killer-card"} onClick={()=>reset(k.id)}><span>{k.name}</span><small>{k.epithet}</small></button>)}</section>
     <section className="workspace">
-      <div className="arena-wrap"><div className="arena-head"><span><b>TEST ARENA 01</b> / FIXED LAYOUT</span><span>WASD MOVE · AIM WITH POINTER</span></div>
+      <div className="arena-wrap"><div className="arena-head"><span><b>TEST ARENA 01</b> / FIXED LAYOUT</span><span>WASD / JOYSTICK MOVE · CAMERA FOLLOW</span></div>
         <canvas ref={canvasRef} width={960} height={640} onPointerMove={point} onPointerDown={e=>{point(e);attackRef.current=true;}} />
         <div className="arena-foot"><span><i className="dot killer"/> KILLER</span><span><i className="dot survivor"/> SURVIVOR DUMMIES</span><span><i className="dot mark"/> MARK / POWER EFFECT</span></div>
       </div>
@@ -110,10 +128,7 @@ export default function KillerLab() {
       </aside>
     </section>
     <footer className="controls"><div className="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>MOVE</span></div><div><kbd>SPACE</kbd><span>LUNGE</span></div><div><kbd>CLICK</kbd><span>BASIC ATTACK</span></div><div className="mobile-pad">
-      <button aria-label="Move up" onPointerDown={()=>press("w",true)} onPointerUp={()=>press("w",false)} onPointerCancel={()=>press("w",false)} onPointerLeave={()=>press("w",false)}>↑</button>
-      <button aria-label="Move left" onPointerDown={()=>press("a",true)} onPointerUp={()=>press("a",false)} onPointerCancel={()=>press("a",false)} onPointerLeave={()=>press("a",false)}>←</button>
-      <button aria-label="Move down" onPointerDown={()=>press("s",true)} onPointerUp={()=>press("s",false)} onPointerCancel={()=>press("s",false)} onPointerLeave={()=>press("s",false)}>↓</button>
-      <button aria-label="Move right" onPointerDown={()=>press("d",true)} onPointerUp={()=>press("d",false)} onPointerCancel={()=>press("d",false)} onPointerLeave={()=>press("d",false)}>→</button>
+      <div ref={stickBaseRef} className="nightfall-joystick" onPointerDown={e=>{e.preventDefault();if(stickPointer.current!==null)return;stickPointer.current=e.pointerId;stickOrigin.current={x:e.clientX,y:e.clientY};e.currentTarget.setPointerCapture(e.pointerId);}} onPointerMove={e=>{if(stickPointer.current!==e.pointerId)return;e.preventDefault();const base=stickBaseRef.current;if(!base)return;let dx=e.clientX-stickOrigin.current.x,dy=e.clientY-stickOrigin.current.y;const max=base.offsetWidth*0.36,len=Math.hypot(dx,dy);if(len>max){dx=dx/len*max;dy=dy/len*max;}const nx=dx/max,ny=dy/max;setStick({x:dx,y:dy});const mag=Math.hypot(nx,ny);joystick.current=mag<0.16?{x:0,y:0}:{x:nx,y:ny};}} onPointerUp={e=>{if(stickPointer.current!==e.pointerId)return;stickPointer.current=null;setStick({x:0,y:0});joystick.current={x:0,y:0};}} onPointerCancel={e=>{if(stickPointer.current!==e.pointerId)return;stickPointer.current=null;setStick({x:0,y:0});joystick.current={x:0,y:0};}}><span className="nightfall-stick-knob" style={{transform:`translate(${stick.x}px, ${stick.y}px)`}} /></div>
       <button className="mobile-attack" onPointerDown={()=>{pointFromTouchAim();attackRef.current=true;}}>HIT</button>
       <button className="mobile-lunge" onPointerDown={()=>{pointFromTouchAim();lungeRef.current=true;}}>POWER</button>
     </div><span className="disclaimer">EXPERIMENTAL BALANCE TOOL · NOT CONNECTED TO MAIN NIGHTFALL</span></footer>
