@@ -39,6 +39,25 @@ try {
     assert.ok(s.hazards.length > 0, "Warden hit must leave a temporary hazard");
   }
 
+  // The sandbox can hold targets still so attack timing and power range can be isolated.
+  {
+    const s = createLab("warden");
+    s.dummyBehavior = "stationary";
+    const d = prepareTarget(s, 0, 700, 200);
+    const before = { x: d.x, y: d.y };
+    advance(s, 2);
+    assert.deepEqual({ x: d.x, y: d.y }, before, "Stationary dummy mode must freeze target movement");
+  }
+
+  // Line of sight: an otherwise reachable target behind a wall must not be hit.
+  {
+    const s = createLab("warden");
+    s.x = 480; s.y = 300;
+    const d = prepareTarget(s, 0, 480, 390);
+    strike(s, d, true);
+    assert.equal(d.hits, 0, "Walls must block an otherwise in-range lunge");
+  }
+
   // Hollow: six seconds outside the terror-radius threshold marks a target; a hit consumes the mark.
   {
     const s = createLab("hollow");
