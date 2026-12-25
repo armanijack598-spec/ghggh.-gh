@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { createLab, KILLERS, stepLab, type KillerId, type LabState } from "./lab/engine";
-import ConsoleShowcase from "./ConsoleShowcase";
 
 export default function KillerLab() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -18,7 +17,6 @@ export default function KillerLab() {
   const lungeRef = useRef(false);
   const [killer, setKiller] = useState<KillerId>("warden");
   const [dummyBehavior, setDummyBehavior] = useState<"evade" | "stationary">("evade");
-  const [showConsoleShowcase, setShowConsoleShowcase] = useState(false);
   const [hud, setHud] = useState({ time: 0, hits: 0, attacks: 0, power: "", events: [] as string[], paused: false, stacks: 0, secondary: "" });
 
   const reset = useCallback((id: KillerId) => {
@@ -84,6 +82,11 @@ export default function KillerLab() {
       ctx.fillStyle="#e6dfd3";ctx.font="bold 12px monospace";ctx.textAlign="left";ctx.fillText("KILLER",s.x-24,s.y-25);
       ctx.strokeStyle="rgba(190,50,65,.45)";ctx.beginPath();ctx.arc(s.x,s.y,180,0,Math.PI*2);ctx.stroke();
       ctx.restore();
+      if(s.paused){
+        ctx.fillStyle="rgba(3,7,12,.72)";ctx.fillRect(0,0,width,height);
+        ctx.textAlign="center";ctx.fillStyle="#f0d7c9";ctx.font="700 24px Rajdhani, sans-serif";ctx.fillText("SESSION PAUSED",width/2,height/2-4);
+        ctx.fillStyle="#a99d91";ctx.font="10px monospace";ctx.fillText("RESUME FROM THE CONTROL PANEL",width/2,height/2+20);
+      }
     };
     const loop=(t:number)=>{
       const dt=last?Math.min((t-last)/1000,.04):0;last=t;
@@ -137,9 +140,8 @@ export default function KillerLab() {
     setDummyBehavior(next);
   };
   const press=(name:string,on:boolean)=>{keys.current[name]=on;};
-  if (showConsoleShowcase) return <ConsoleShowcase onExit={() => setShowConsoleShowcase(false)} />;
   return <main className="app-shell">
-    <header className="topbar"><div className="brand"><span className="brand-mark">NF</span><div><strong>NIGHTFALL</strong><small>KILLER TESTING GROUND</small></div></div><div className="isolation"><i/> ISOLATED SANDBOX <span>v1.0</span><button className="console-open" onClick={() => setShowConsoleShowcase(true)}>COMMAND SHOWCASE ↗</button></div></header>
+    <header className="topbar"><div className="brand"><span className="brand-mark">NF</span><div><strong>NIGHTFALL</strong><small>KILLER TESTING GROUND</small></div></div><div className="isolation"><i/> ISOLATED SANDBOX <span>v1.0</span><b className={hud.paused?"session-state paused":"session-state"}>{hud.paused?"PAUSED":"LIVE SESSION"}</b></div></header>
     <section className="intro"><div><p className="eyebrow">ARCHETYPE LAB / LIVE SIMULATION</p><h1>THE KILLER <em>LAB</em></h1><p className="sub">A separate 2D arena for exercising killer movement, attacks, and power timing.</p></div><div className="session"><span>SESSION TIME</span><b>{hud.time.toFixed(1)}s</b></div></section>
     <section className="killer-picker">{KILLERS.map(k=><button key={k.id} className={killer===k.id?"killer-card selected":"killer-card"} onClick={()=>reset(k.id)}><span>{k.name}</span><small>{k.epithet}</small></button>)}</section>
     <section className="workspace">
