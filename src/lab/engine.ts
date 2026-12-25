@@ -19,6 +19,7 @@ export interface Hazard { x: number; y: number; life: number; }
 export interface Pickup { x: number; y: number; taken: boolean; }
 export interface LabState {
   killer: KillerId; time: number; x: number; y: number; facing: number;
+  dummyBehavior: "evade" | "stationary";
   attackCd: number; lungeCd: number; chaseQuiet: number; chaseTime: number;
   wardenStacks: number; chorusCharges: number; chorusTimer: number;
   rageStacks: number; rageTimer: number; fragments: number; frenzy: number;
@@ -38,7 +39,7 @@ const spawnPoints = [{x:180,y:170},{x:730,y:165},{x:180,y:475},{x:730,y:470}];
 
 export function createLab(killer: KillerId): LabState {
   return {
-    killer, time: 0, x: 480, y: 400, facing: -Math.PI / 2, attackCd: 0, lungeCd: 0,
+    killer, time: 0, x: 480, y: 400, facing: -Math.PI / 2, dummyBehavior: "evade", attackCd: 0, lungeCd: 0,
     chaseQuiet: 0, chaseTime: 0, wardenStacks: 0, chorusCharges: 0, chorusTimer: 0,
     rageStacks: 0, rageTimer: 0, fragments: 0, frenzy: 0, shadowCharge: 0,
     shadowTimer: 0, vanish: 0, shadowEmpowered: false, hazards: [],
@@ -61,7 +62,7 @@ function canSee(a:{x:number;y:number},b:{x:number;y:number}) {
 }
 function log(s:LabState,msg:string) { s.events.unshift("["+s.time.toFixed(1)+"s] "+msg); s.events=s.events.slice(0,8); }
 function moveDummy(s:LabState,d:Dummy,dt:number) {
-  if(d.status==="downed") return;
+  if(s.dummyBehavior==="stationary" || d.status==="downed") return;
   const away=Math.atan2(d.y-s.y,d.x-s.x);
   const near=dist(d,s)<300 && canSee(s,d);
   if(near) d.angle=away;
