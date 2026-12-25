@@ -108,8 +108,8 @@ export default function KillerLab() {
         if(s.killer==="warden")stacks=s.wardenStacks,secondary="Judgment stacks";
         if(s.killer==="chorus")stacks=s.chorusCharges,secondary="Stinger charges";
         if(s.killer==="ravager")stacks=s.rageStacks,secondary="Rage stacks";
-        if(s.killer==="harvester")stacks=s.fragments,secondary="Fragmites";
-        if(s.killer==="shadow")stacks=s.shadowCharge,secondary=s.vanish>0?"VANISH "+s.vanish.toFixed(1)+"s":"Vanish charge";
+        if(s.killer==="harvester")stacks=s.frenzy>0?s.frenzy:s.fragments,secondary=s.frenzy>0?"Frenzy active":"Fragmites";
+        if(s.killer==="shadow")stacks=s.vanish>0?s.vanish:s.shadowCharge,secondary=s.vanish>0?"Vanish active":"Vanish charge";
         if(s.killer==="hollow")stacks=s.dummies.filter(d=>d.marked).length,secondary="Marked targets";
         setHud({time:s.time,hits:s.hits,attacks:s.attacks,power:power.power,events:[...s.events],paused:s.paused,stacks,secondary});
       }
@@ -134,6 +134,7 @@ export default function KillerLab() {
   };
   const pointFromTouchAim=()=>{aim.current={x:stateRef.current.x+Math.cos(stateRef.current.facing)*150,y:stateRef.current.y+Math.sin(stateRef.current.facing)*150};};
   const current=KILLERS.find(k=>k.id===killer)!;
+  const powerMax=killer==="warden"?3:killer==="chorus"?2:killer==="ravager"?4:killer==="harvester"?(hud.secondary==="Frenzy active"?12:4):killer==="shadow"?(hud.secondary==="Vanish active"?5:1):4;
   const toggleDummyBehavior=()=>{
     const next=dummyBehavior==="evade"?"stationary":"evade";
     stateRef.current.dummyBehavior=next;
@@ -157,7 +158,7 @@ export default function KillerLab() {
       <aside className="side-panel">
         <div className="panel-label">SELECTED ARCHETYPE</div><h2>{current.name}</h2><div className="power-name">{current.power}</div><p>{current.description}</p>
         <div className="stat-grid"><div><small>BASE SPEED</small><b>{current.speed}</b></div><div><small>TERROR RADIUS</small><b>{current.terror}px</b></div><div><small>CONFIRMED HITS</small><b>{hud.hits}</b></div><div><small>ATTACKS</small><b>{hud.attacks}</b></div></div>
-        <div className="power-meter"><div><span>{hud.secondary || "POWER STATUS"}</span><b>{hud.stacks}</b></div><div className="meter"><i style={{width:Math.min(100,hud.stacks/(killer==="warden"?3:killer==="chorus"?2:killer==="ravager"?4:killer==="harvester"?4:1)*100)+"%"}}/></div></div>
+        <div className="power-meter"><div><span>{hud.secondary || "POWER STATUS"}</span><b>{killer==="shadow"||hud.secondary==="Frenzy active"?hud.stacks.toFixed(1):hud.stacks} / {powerMax}</b></div><div className="meter"><i style={{width:Math.min(100,hud.stacks/powerMax*100)+"%"}}/></div></div>
         <div className="actions"><button className="primary-action" onPointerDown={()=>attackRef.current=true}>BASIC ATTACK</button><button className="secondary-action" onPointerDown={()=>lungeRef.current=true}>LUNGE / POWER</button><button className="reset-action" onClick={toggleDummyBehavior}>DUMMY AI: {dummyBehavior==="evade"?"EVADING":"STATIONARY"}</button><button className="reset-action" onClick={()=>reset(killer)}>RESET SESSION</button><button className="reset-action" onClick={()=>{stateRef.current.paused=!stateRef.current.paused;}}>PAUSE / RESUME</button></div>
         <div className="event-log"><div className="panel-label">COMBAT LOG</div>{hud.events.map((e,i)=><div key={i} className={i===0?"event latest":"event"}>{e}</div>)}</div>
       </aside>
