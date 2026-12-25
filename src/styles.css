@@ -20,3 +20,19 @@
 .mobile-pad .mobile-lunge{border-color:rgba(96,165,250,.7);background:rgba(30,64,175,.45);}
 @media(max-width:900px){.mobile-pad{display:flex!important}}
 @media(max-width:560px){.nightfall-joystick{width:104px;height:104px;flex-basis:104px}.nightfall-stick-knob{width:46px;height:46px}.mobile-pad button{width:52px;height:52px}.mobile-pad{gap:6px}}
+
+/* Nightfall parity: camera viewport and touch-control geometry */
+.arena-wrap{position:relative;overflow:hidden}
+.arena-wrap canvas{aspect-ratio:auto;touch-action:none}
+.nightfall-touch-layer{display:none}
+.nightfall-joy-zone{position:absolute;left:0;bottom:0;width:50%;height:60%;touch-action:none;pointer-events:auto}
+.nightfall-joystick{position:absolute;left:12px;bottom:12px;display:flex;align-items:center;justify-content:center;width:112px;height:112px;border:2px solid rgba(71,85,105,.6);border-radius:50%;background:rgba(2,6,23,.45);backdrop-filter:blur(4px);pointer-events:none}
+.nightfall-joystick:before{content:"";position:absolute;inset:0;border:1px solid rgba(255,255,255,.05);border-radius:50%}
+.nightfall-stick-knob{width:48px;height:48px;border:2px solid rgba(252,211,77,.7);border-radius:50%;background:rgba(251,191,36,.25);box-shadow:0 0 18px rgba(245,158,11,.25);pointer-events:none}
+.nightfall-actions{position:absolute;right:12px;bottom:12px;display:flex;align-items:flex-end;gap:9px;pointer-events:auto}
+.nightfall-action{width:58px;height:58px;border:2px solid;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:8px;font-weight:700;letter-spacing:.08em;backdrop-filter:blur(4px);touch-action:none;user-select:none}
+.nightfall-power{border-color:rgba(248,113,113,.6);background:rgba(239,68,68,.2);color:#fee2e2}
+.nightfall-hit{border-color:rgba(56,189,248,.6);background:rgba(14,165,233,.2);color:#e0f2fe}
+.desktop-controls{display:flex;align-items:center;gap:22px}
+@media(max-width:900px){.nightfall-touch-layer{display:block;position:absolute;inset:36px 0 31px;z-index:5;pointer-events:none}.nightfall-joy-zone{pointer-events:auto}.nightfall-joystick{width:112px;height:112px}.nightfall-actions{gap:8px}.desktop-controls{display:none!important}.arena-wrap canvas{width:100%;height: min(64vh, 640px);aspect-ratio:auto}}
+@media(max-width:560px){.nightfall-joystick{width:112px;height:112px;left:12px;bottom:12px}.nightfall-actions{right:12px;bottom:12px;gap:8px}.nightfall-action{width:58px;height:58px}.arena-wrap canvas{height: min(58vh, 520px)}}
